@@ -8,6 +8,17 @@ require Pod::Executable.execute_command('node', ['-p',
 platform :ios, min_ios_version_supported
 prepare_react_native_project!
 
+# --- ADDED: allow react-native-permissions to inject the correct handlers ---
+# Make sure this path is correct relative to ios/ (adjust in monorepo setups)
+require_relative '../node_modules/react-native-permissions/scripts/setup'
+
+# Declare the permission handlers the app needs (iOS)
+# For your case we only need LocationWhenInUse
+setup_permissions([
+  'LocationWhenInUse'
+])
+# ------------------------------------------------------------------------
+
 linkage = ENV['USE_FRAMEWORKS']
 if linkage != nil
   Pod::UI.puts "Configuring Pod with #{linkage}ally linked Frameworks".green
@@ -15,6 +26,7 @@ if linkage != nil
 end
 
 target 'WeatherApp' do
+
   config = use_native_modules!
 
   use_react_native!(
@@ -23,8 +35,12 @@ target 'WeatherApp' do
     :app_path => "#{Pod::Config.instance.installation_root}/.."
   )
 
+  # If you previously added explicit Permission pods, they are not required when using setup_permissions.
+  # If you have a special monorepo layout where node_modules is in a different location,
+  # update the require_relative path above accordingly.
+
   post_install do |installer|
-    # https://github.com/facebook/react-native/blob/main/packages/react-native/scripts/react_native_pods.rb#L197-L202
+    # React Native post install helper
     react_native_post_install(
       installer,
       config[:reactNativePath],
